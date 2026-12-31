@@ -6,6 +6,7 @@ import {
   DAY_NAMES,
   formatDateKey,
   getNotesForDate,
+  fetchNotesForDate,
   saveNote,
   deleteNote,
   type Note,
@@ -64,6 +65,7 @@ export default function DayView({ year, month, day, onBack }: DayViewProps) {
 
   useEffect(() => {
     setNotes(getNotesForDate(dateKey));
+    fetchNotesForDate(dateKey).then(setNotes);
   }, [dateKey]);
 
   useEffect(() => {

@@ -9,6 +9,7 @@ import {
   getWeekdayGrid,
   formatDateKey,
   getAllNotes,
+  fetchAllNotes,
   type Note,
 } from "@/lib/calendar";
 import DayView from "./DayView";
@@ -28,6 +29,7 @@ export default function MonthCalendar() {
 
   useEffect(() => {
     setAllNotes(getAllNotes());
+    fetchAllNotes().then(setAllNotes);
     const now = new Date();
     setToday(formatDateKey(now.getFullYear(), now.getMonth(), now.getDate()));
     const check = () => {
@@ -138,6 +140,7 @@ export default function MonthCalendar() {
 
   const refreshNotes = useCallback(() => {
     setAllNotes(getAllNotes());
+    fetchAllNotes().then(setAllNotes);
   }, []);
 
   const weeks = getWeekdayGrid(year, month);

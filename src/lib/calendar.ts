@@ -1,3 +1,5 @@
+import { supabase } from "./supabase";
+
 export const MONTH_NAMES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
@@ -64,37 +66,126 @@ export interface Note {
   updatedAt: string;
 }
 
-export function getNotesForDate(date: string): Note[] {
-  if (typeof window === "undefined") return [];
-  const all = JSON.parse(localStorage.getItem("agenda-notes") || "{}");
-  return all[date] || [];
+interface DbNote {
+  id: string;
+  date: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
 }
 
-export function saveNote(note: Note): void {
-  const all = JSON.parse(localStorage.getItem("agenda-notes") || "{}");
-  if (!all[note.date]) all[note.date] = [];
-  const idx = all[note.date].findIndex((n: Note) => n.id === note.id);
-  if (idx >= 0) {
-    all[note.date][idx] = note;
-  } else {
-    all[note.date].push(note);
-  }
-  localStorage.setItem("agenda-notes", JSON.stringify(all));
+function dbToNote(row: DbNote): Note {
+  return {
+    id: row.id,
+    date: row.date,
+    content: row.content,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
 }
 
-export function deleteNote(date: string, noteId: string): void {
-  const all = JSON.parse(localStorage.getItem("agenda-notes") || "{}");
-  if (all[date]) {
-    all[date] = all[date].filter((n: Note) => n.id !== noteId);
-    if (all[date].length === 0) delete all[date];
-  }
-  localStorage.setItem("agenda-notes", JSON.stringify(all));
-}
+// --- Cache local (lectura instantánea) ---
 
-export function getAllNotes(): Record<string, Note[]> {
+function getLocalNotes(): Record<string, Note[]> {
   if (typeof window === "undefined") return {};
   return JSON.parse(localStorage.getItem("agenda-notes") || "{}");
 }
+
+function setLocalNotes(all: Record<string, Note[]>) {
+  localStorage.setItem("agenda-notes", JSON.stringify(all));
+}
+
+// --- Supabase (persistencia real) ---
+
+export async function fetchAllNotes(): Promise<Record<string, Note[]>> {
+  const { data, error } = await supabase
+    .from("agenda_notes")
+    .select("*")
+    .order("created_at", { ascending: true });
+
+  if (error || !data) {
+    return getLocalNotes();
+  }
+
+  const grouped: Record<string, Note[]> = {};
+  for (const row of data as DbNote[]) {
+    const note = dbToNote(row);
+    if (!grouped[note.date]) grouped[note.date] = [];
+    grouped[note.date].push(note);
+  }
+
+  setLocalNotes(grouped);
+  return grouped;
+}
+
+export async function fetchNotesForDate(date: string): Promise<Note[]> {
+  const { data, error } = await supabase
+    .from("agenda_notes")
+    .select("*")
+    .eq("date", date)
+    .order("created_at", { ascending: true });
+
+  if (error || !data) {
+    const local = getLocalNotes();
+    return local[date] || [];
+  }
+
+  const notes = (data as DbNote[]).map(dbToNote);
+
+  const local = getLocalNotes();
+  local[date] = notes;
+  setLocalNotes(local);
+
+  return notes;
+}
+
+export async function saveNote(note: Note): Promise<void> {
+  // Actualizar caché local inmediatamente
+  const local = getLocalNotes();
+  if (!local[note.date]) local[note.date] = [];
+  const idx = local[note.date].findIndex((n) => n.id === note.id);
+  if (idx >= 0) {
+    local[note.date][idx] = note;
+  } else {
+    local[note.date].push(note);
+  }
+  setLocalNotes(local);
+
+  // Guardar en Supabase
+  await supabase.from("agenda_notes").upsert({
+    id: note.id,
+    date: note.date,
+    content: note.content,
+    created_at: note.createdAt,
+    updated_at: note.updatedAt,
+  });
+}
+
+export async function deleteNote(date: string, noteId: string): Promise<void> {
+  // Borrar de caché local
+  const local = getLocalNotes();
+  if (local[date]) {
+    local[date] = local[date].filter((n) => n.id !== noteId);
+    if (local[date].length === 0) delete local[date];
+  }
+  setLocalNotes(local);
+
+  // Borrar de Supabase
+  await supabase.from("agenda_notes").delete().eq("id", noteId);
+}
+
+// --- Funciones sincronas para lectura rápida desde caché ---
+
+export function getAllNotes(): Record<string, Note[]> {
+  return getLocalNotes();
+}
+
+export function getNotesForDate(date: string): Note[] {
+  const all = getLocalNotes();
+  return all[date] || [];
+}
+
+// --- Búsqueda ---
 
 export function searchNotes(query: string): { date: string; note: Note }[] {
   const all = getAllNotes();
