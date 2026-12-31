@@ -17,8 +17,6 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      NEXT_PUBLIC_BASE_PATH: /mi-agenda-2027
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,16 +25,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Patch manifest.json for subpath
-        run: |
-          cd out
-          sed -i 's|"start_url": "/"|"start_url": "/mi-agenda-2027/"|' manifest.json
-          sed -i 's|"src": "/|"src": "/mi-agenda-2027/|g' manifest.json
-      - name: Patch service worker for subpath
-        run: |
-          cd out
-          sed -i 's|cache.addAll(\["/", "/index.html", "/logo.png", "/manifest.json"\])|cache.addAll(["/mi-agenda-2027/", "/mi-agenda-2027/index.html", "/mi-agenda-2027/logo.png", "/mi-agenda-2027/manifest.json"])|' sw.js
-          sed -i 's|caches.match("/")|caches.match("/mi-agenda-2027/")|' sw.js
       - run: touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
