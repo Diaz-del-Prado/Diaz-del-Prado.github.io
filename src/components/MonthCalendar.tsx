@@ -64,6 +64,40 @@ export default function MonthCalendar() {
     }
   }
 
+  function doRestoreBackup() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json";
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result as string);
+          const existing = getAllNotes();
+          for (const [date, notes] of Object.entries(data)) {
+            if (!existing[date]) existing[date] = [];
+            for (const note of notes as Note[]) {
+              if (!existing[date].find((n: Note) => n.id === note.id)) {
+                existing[date].push(note);
+              }
+            }
+          }
+          localStorage.setItem("agenda-notes", JSON.stringify(existing));
+          setAllNotes(getAllNotes());
+          setBackupMsg("✓ Notas restauradas correctamente");
+          setTimeout(() => setBackupMsg(null), 4000);
+        } catch {
+          setBackupMsg("Error: archivo no válido");
+          setTimeout(() => setBackupMsg(null), 4000);
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }
+
   function doBackupNow() {
     const notes = getAllNotes();
     const json = JSON.stringify(notes, null, 2);
@@ -246,7 +280,19 @@ export default function MonthCalendar() {
             MI AGENDA <span className="text-orange">2027</span>
           </h1>
         </div>
-        <SearchBar />
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={doRestoreBackup}
+            className="text-gray-400 hover:text-orange transition-colors p-2 touch-manipulation"
+            title="Restaurar copia de seguridad"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+          </button>
+          <SearchBar />
+        </div>
       </header>
 
       {/* Backup confirmation */}
