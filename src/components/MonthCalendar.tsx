@@ -226,23 +226,23 @@ export default function MonthCalendar() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       {/* Header */}
-      <header className="bg-white border-b border-blue-border px-3 md:px-5 lg:px-8 py-2.5 md:py-3 flex items-center justify-between no-print">
+      <header className="bg-white border-b border-blue-border px-3 md:px-5 lg:px-8 py-1.5 md:py-2 flex items-center justify-between no-print">
         <div className="flex items-center gap-2 md:gap-3">
           {showBackupPrompt && (
             <button
               type="button"
               onClick={doBackupNow}
-              className="relative w-7 h-7 md:w-8 md:h-8 flex items-center justify-center touch-manipulation"
+              className="relative w-6 h-6 md:w-7 md:h-7 flex items-center justify-center touch-manipulation"
               title={backupDaysAgo === 0 ? "Sin copia de seguridad" : `${backupDaysAgo} días sin copia`}
             >
               <span className="absolute inset-0 rounded-full bg-red-500 backup-pulse" />
-              <svg className="relative w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="relative w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
             </button>
           )}
-          <img src={`${bp}/logo.png`} alt="Logo" className="w-7 h-7 md:w-9 md:h-9 lg:w-10 lg:h-10" />
-          <h1 className="text-base md:text-lg lg:text-xl font-bold text-gray-700 tracking-wide">
+          <img src={`${bp}/logo.png`} alt="Logo" className="w-6 h-6 md:w-8 md:h-8 lg:w-9 lg:h-9" />
+          <h1 className="text-sm md:text-base lg:text-lg font-bold text-gray-700 tracking-wide">
             MI AGENDA <span className="text-orange">2027</span>
           </h1>
         </div>
@@ -257,21 +257,21 @@ export default function MonthCalendar() {
       )}
 
       {/* Month navigation */}
-      <div className="bg-blue px-3 md:px-6 py-2 md:py-3 flex items-center justify-between">
+      <div className="bg-blue px-3 md:px-6 py-1 md:py-1.5 flex items-center justify-between">
         <button
           type="button"
           onClick={prevMonth}
           disabled={isFirstMonth}
-          className="text-white text-xl md:text-2xl font-bold w-9 h-9 md:w-11 md:h-11 flex items-center justify-center rounded-lg hover:bg-white/20 disabled:opacity-30 transition-colors touch-manipulation"
+          className="text-white text-lg md:text-xl font-bold w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-lg hover:bg-white/20 disabled:opacity-30 transition-colors touch-manipulation"
         >
           &lsaquo;
         </button>
         <button
           type="button"
           onClick={() => setShowYearView(true)}
-          className="text-white hover:bg-white/20 active:bg-white/30 px-4 py-1 rounded-lg transition-colors touch-manipulation"
+          className="text-white hover:bg-white/20 active:bg-white/30 px-4 py-0.5 rounded-lg transition-colors touch-manipulation"
         >
-          <h2 className="text-lg md:text-xl lg:text-2xl font-bold tracking-wide">
+          <h2 className="text-base md:text-lg lg:text-xl font-bold tracking-wide">
             {MONTH_NAMES[month]} <span className="text-white/70">{year}</span>
           </h2>
         </button>
@@ -279,7 +279,7 @@ export default function MonthCalendar() {
           type="button"
           onClick={nextMonth}
           disabled={isLastMonth}
-          className="text-white text-xl md:text-2xl font-bold w-9 h-9 md:w-11 md:h-11 flex items-center justify-center rounded-lg hover:bg-white/20 disabled:opacity-30 transition-colors touch-manipulation"
+          className="text-white text-lg md:text-xl font-bold w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-lg hover:bg-white/20 disabled:opacity-30 transition-colors touch-manipulation"
         >
           &rsaquo;
         </button>
@@ -341,7 +341,26 @@ export default function MonthCalendar() {
                   const hasNotes = dayNotes.length > 0;
                   const isToday = dateKey === today;
 
-                  const maxPreviewLines = screenSize === "phone" ? 3 : screenSize === "tablet" ? 4 : 5;
+                  const maxPreviewLines = screenSize === "phone" ? 5 : screenSize === "tablet" ? 7 : 8;
+
+                  const SEP = "\u0000";
+                  const previewLines: { key: string; html: string }[] = [];
+                  for (const note of dayNotes) {
+                    const split = note.content
+                      .replace(/<div>/gi, SEP)
+                      .replace(/<br\s*\/?>/gi, SEP)
+                      .replace(/<p>/gi, SEP)
+                      .replace(/<\/div>|<\/p>/gi, "")
+                      .split(SEP)
+                      .filter((s) => s.replace(/<[^>]*>/g, "").trim());
+                    if (split.length === 0) {
+                      previewLines.push({ key: note.id, html: "" });
+                    } else {
+                      split.forEach((seg, i) => {
+                        previewLines.push({ key: `${note.id}-${i}`, html: seg });
+                      });
+                    }
+                  }
 
                   return (
                     <div
@@ -355,47 +374,44 @@ export default function MonthCalendar() {
                       `}
                     >
                       {/* Day number */}
-                      <div className="flex items-start justify-between p-0.5 md:p-1.5">
+                      <div className="flex items-start justify-between px-0.5 pt-0.5 md:px-1 md:pt-0.5">
                         <span
-                          className={`text-sm md:text-lg lg:text-xl font-bold shrink-0 text-gray-700 ${isToday ? "bg-orange text-white rounded-full w-6 h-6 md:w-8 md:h-8 flex items-center justify-center text-xs md:text-base" : ""}`}
+                          className={`text-xs md:text-sm lg:text-base font-bold shrink-0 text-gray-700 ${isToday ? "bg-orange text-white rounded-full w-5 h-5 md:w-6 md:h-6 flex items-center justify-center text-[9px] md:text-xs" : ""}`}
                         >
                           {day}
                         </span>
                         {hasNotes && (
-                          <span className="w-1.5 h-1.5 md:w-2.5 md:h-2.5 rounded-full bg-orange mt-0.5 shrink-0" />
+                          <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-orange mt-0.5 shrink-0" />
                         )}
                       </div>
 
                       {/* Note previews or empty lines */}
                       <div className="px-0.5 md:px-2">
-                        {hasNotes ? (
+                        {previewLines.length > 0 ? (
                           <div className="space-y-0">
-                            {dayNotes.slice(0, maxPreviewLines).map((note) => {
-                              const isEmpty = !note.content.replace(/<[^>]*>/g, "").trim();
-                              return (
-                                <div
-                                  key={note.id}
-                                  className="border-b border-blue-border/40 truncate text-[9px] md:text-[13px] lg:text-sm leading-[18px] md:leading-[24px] lg:leading-[28px] py-0"
-                                >
-                                  {isEmpty ? (
-                                    <span className="text-gray-300 italic">...</span>
-                                  ) : (
-                                    <span
-                                      className="note-preview"
-                                      dangerouslySetInnerHTML={{ __html: note.content }}
-                                    />
-                                  )}
-                                </div>
-                              );
-                            })}
-                            {dayNotes.length > maxPreviewLines && (
+                            {previewLines.slice(0, maxPreviewLines).map((line) => (
+                              <div
+                                key={line.key}
+                                className="border-b border-blue-border/40 truncate text-[9px] md:text-[12px] lg:text-[13px] leading-[15px] md:leading-[19px] lg:leading-[21px] py-0"
+                              >
+                                {line.html ? (
+                                  <span
+                                    className="note-preview"
+                                    dangerouslySetInnerHTML={{ __html: line.html }}
+                                  />
+                                ) : (
+                                  <span className="text-gray-300 italic">...</span>
+                                )}
+                              </div>
+                            ))}
+                            {previewLines.length > maxPreviewLines && (
                               <div className="text-[7px] md:text-[10px] text-orange font-medium mt-0.5">
-                                +{dayNotes.length - maxPreviewLines} más
+                                +{previewLines.length - maxPreviewLines} más
                               </div>
                             )}
                           </div>
                         ) : (
-                          <div className="space-y-[6px] md:space-y-2.5">
+                          <div className="space-y-[4px] md:space-y-[8px]">
                             {[...Array(maxPreviewLines)].map((_, li) => (
                               <div
                                 key={li}
@@ -415,7 +431,7 @@ export default function MonthCalendar() {
       </div>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 px-3 md:px-6 py-2 text-center text-[10px] md:text-xs text-gray-400 no-print">
+      <footer className="bg-white border-t border-gray-200 px-3 md:px-6 py-1 text-center text-[9px] md:text-[10px] text-gray-400 no-print">
         MI AGENDA 2027
       </footer>
     </div>
